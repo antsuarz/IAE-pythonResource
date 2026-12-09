@@ -1,0 +1,24 @@
+
+{
+  "type": "object",
+  "properties": {
+    "claimId": {
+      "type": "string"
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "finalCost": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "claimId",
+    "correlationId",
+    "status",
+    "finalCost"
+  ]
+}
