@@ -1,0 +1,121 @@
+# PL10 - Contrato OpenAPI de la pasarela B2B (T1). Ábrelo en Swagger Editor (https://editor.swagger.io/): no hay nada que completar.
+openapi: 3.0.3
+info:
+  title: Seguros UNIOVI - Workshop B2B Integration Gateway
+  version: 1.0.0
+  description: API para la recepción segura de notificaciones de finalización de reparaciones por talleres asociados.
+paths:
+  /api/workshops/claims/{claimId}/repair-completed:
+    post:
+      summary: Notifica la finalización de la reparación de un siniestro
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: EXP-2026-0045
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          description: Firma HMAC-SHA256 del cuerpo calculada con la clave secreta del taller.
+          schema:
+            type: string
+            example: sha256=7d4e5f6a8b9c...
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Identificador UUID único generado por el taller para evitar duplicados.
+          schema:
+            type: string
+            format: uuid
+            example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          description: Identificador de trazabilidad extremo a extremo. Si el taller no lo envía, la pasarela genera uno y lo devuelve en la respuesta.
+          schema:
+            type: string
+            format: uuid
+            example: b7e6c9d4-2a1f-4e3b-9c7a-5f0d8e2a1c33
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairCompletionNotification'
+      responses:
+        '200':
+          description: Notificación recibida y procesada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimCloseAck'
+        '400':
+          description: Payload malformado o cabecera Idempotency-Key ausente
+        '401':
+          description: Firma HMAC inválida o no autorizada
+components:
+  schemas:
+    RepairCompletionNotification:
+      type: object
+      required:
+        - workshopCif
+        - completionDate
+        - totalLaborHours
+        - finalCost
+        - partsReplaced
+      properties:
+        workshopCif:
+          type: string
+          example: B33998877
+        completionDate:
+          type: string
+          format: date-time
+        totalLaborHours:
+          type: number
+          example: 4.5
+        finalCost:
+          type: number
+          example: 659.45
+        partsReplaced:
+          type: array
+          items:
+            type: string
+          example: ["PART-AUDI-LED-091"]
+        technicianNotes:
+          type: string
+          example: Reparación conforme y calibración de luces efectuada.
+    ClaimCloseAck:
+      type: object
+      required:
+        - status
+        - message
+        - correlationId
+      properties:
+        status:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Reparación registrada con éxito
+        correlationId:
+          type: string
+          format: uuid
+          example: b7e6c9d4-2a1f-4e3b-9c7a-5f0d8e2a1c33
+        data:
+          type: object
+          description: Resultado del cierre del siniestro (opcional).
+          properties:
+            claimId:
+              type: string
+              example: EXP-2026-0045
+            correlationId:
+              type: string
+              format: uuid
+            status:
+              type: string
+              example: CLOSED_AND_PAID
+            finalCost:
+              type: number
+              example: 659.45
